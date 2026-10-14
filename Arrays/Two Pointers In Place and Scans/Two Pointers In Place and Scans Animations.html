@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Two Pointers In Place and Scans Animations</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=DM+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<script src="../../assets/theme.js?v=ce4f40b5"></script>
+<link rel="stylesheet" href="../../assets/theme.css?v=2cbf3e72">
+<link rel="stylesheet" href="../../assets/brain-anim.css?v=e07110a9">
+</head>
+<body>
+<div id="app"></div>
+<script src="../../assets/problem-links.js?v=c4e3a5f0"></script>
+<script src="../../assets/solved.js?v=c282a395"></script>
+<script src="../../assets/progress.js?v=bc9e66cc"></script>
+<script src="../../assets/brain-anim.js?v=b6ab0e15"></script>
+<script src="../../assets/tree-kit.js?v=33d554bc"></script>
+<script>
+const { lane, tree, recorder, mount, ln } = BrainAnim;
+const { C, A, Q, S, R, make, levelStory, nodeStory } = TK;
+const grid = BrainAnim.grid;
+const ANIM = {};
+const W = (name, code, steps) => [{ name, code, steps }];
+const range = (a, b) => Array.from({ length: Math.max(0, b - a + 1) }, (_, i) => a + i);
+const PT = (o) => { const m = {}; for (const [k, v] of Object.entries(o)) if (v !== undefined && v !== null && v >= 0) m[v] = m[v] ? m[v] + ',' + k : k; return m; };
+
+const C_RD = `
+int k = 1;
+for (int i = 1; i < nums.length; i++)
+    if (nums[i] != nums[k - 1]) nums[k++] = nums[i];
+return k;`;
+{
+  const a = [0, 0, 1, 1, 1, 2, 2, 3], r = recorder(); let k = 1;
+  for (let i = 1; i < a.length; i++) { const nw = a[i] !== a[k - 1]; if (nw) a[k++] = a[i]; r.step(ln(C_RD, 'nums[k++]'), `read ${a[i]} at ${i}: ${nw ? 'new value → write at ' + (k - 1) : 'same as last kept → skip'}.`, [A('nums', a, { ptr: PT({ i, k }), done: range(0, k - 1), active: [i] })], { k }); }
+  r.step(ln(C_RD, 'return k'), `k = <b>${k}</b>: [${a.slice(0, k)}].`, [A('nums', a, { done: range(0, k - 1), ghost: range(k, a.length - 1) })]);
+  ANIM['Remove Duplicates from Sorted Array'] = W('Read and write pointers', C_RD, r.steps);
+}
+
+const C_R2 = `
+for (int x : nums)
+    if (k < 2 || x != nums[k - 2]) nums[k++] = x;
+return k;`;
+{
+  const a = [1, 1, 1, 2, 2, 3], src = a.slice(), r = recorder(); let k = 0;
+  src.forEach((x, i) => { const w = k < 2 || x !== a[k - 2]; if (w) a[k++] = x; r.step(ln(C_R2, 'nums[k++]'), `x = ${x}: ${k - (w ? 1 : 0) < 2 ? 'fewer than 2 kept' : `two back is ${a[k - (w ? 3 : 2)]}`} → ${w ? 'write' : 'third copy, skip'}.`, [A('nums', a, { ptr: PT({ k }), done: range(0, k - 1), active: [i] })], { k }); });
+  r.step(ln(C_R2, 'return k'), `k = <b>${k}</b>: [${a.slice(0, k)}].`, [A('nums', a, { done: range(0, k - 1), ghost: range(k, a.length - 1) })]);
+  ANIM['Remove Duplicates from Sorted Array II'] = W('Read and write pointers', C_R2, r.steps);
+}
+
+const C_SCc = `
+for (int x : nums) count[x]++;
+for (int c = 0; c < 3; c++)
+    while (count[c]-- > 0) nums[k++] = c;`;
+const C_SC = `
+while (mid <= high) {
+    if (nums[mid] == 0) swap(nums, low++, mid++);
+    else if (nums[mid] == 1) mid++;
+    else swap(nums, mid, high--);
+}`;
+{
+  const a0 = [2, 0, 2, 1, 1, 0], r1 = recorder();
+  r1.step(ln(C_SCc, 'count[x]++'), 'Count: three colours, two of each.', [A('nums', a0), A('count', [2, 2, 2])]);
+  r1.step(ln(C_SCc, 'nums[k++] = c'), 'Rewrite: 0, 0, 1, 1, 2, 2.', [A('nums', [0, 0, 1, 1, 2, 2], { done: range(0, 5) })]);
+  const a = a0.slice(), r = recorder(); let lo = 0, mid = 0, hi = a.length - 1;
+  while (mid <= hi) { const v = a[mid]; const at = mid; if (v === 0) { [a[lo], a[mid]] = [a[mid], a[lo]]; lo++; mid++; } else if (v === 1) mid++; else { [a[mid], a[hi]] = [a[hi], a[mid]]; hi--; } r.step(ln(C_SC, v === 0 ? 'low++' : v === 1 ? 'mid++;' : 'high--'), `nums[${at}] = ${v}: ${v === 0 ? 'swap to low' : v === 1 ? 'leave it' : 'swap to high, recheck mid'}.`, [A('nums', a, { ptr: PT({ low: lo, mid, high: hi }), done: [...range(0, lo - 1), ...range(hi + 1, a.length - 1)] })], { low: lo, mid, high: hi }); }
+  ANIM['Sort Colors'] = [{ name: 'Counting', code: C_SCc, steps: r1.steps }, { name: 'Dutch national flag', code: C_SC, steps: r.steps }];
+}
+
+const C_PA = `
+while (i < j) {
+    if (nums[i] % 2 == 0) i++;
+    else if (nums[j] % 2 == 1) j--;
+    else { swap nums[i] and nums[j]; i++; j--; }
+}`;
+{
+  const a = [3, 1, 2, 4, 7, 6], r = recorder(); let i = 0, j = a.length - 1;
+  while (i < j) { let say, line; if (a[i] % 2 === 0) { say = `${a[i]} is even → i++`; line = 'i++;'; } else if (a[j] % 2 === 1) { say = `${a[j]} is odd → j--`; line = 'j--;'; } else { say = `swap ${a[i]} and ${a[j]}`; line = 'swap'; } r.step(ln(C_PA, line), say + '.', [A('nums', a, { ptr: PT({ i, j }), active: [i, j], done: [...range(0, i - 1), ...range(j + 1, a.length - 1)] })]); if (a[i] % 2 === 0) i++; else if (a[j] % 2 === 1) j--; else { [a[i], a[j]] = [a[j], a[i]]; i++; j--; } }
+  r.step(ln(C_PA, 'while'), `Evens first: [${a}].`, [A('nums', a, { done: range(0, a.length - 1) })]);
+  ANIM['Sort Array By Parity'] = W('Two-ended swap', C_PA, r.steps);
+}
+
+const C_PV = `
+for (int i = 0, j = n - 1; i < n; i++, j--) {
+    if (nums[i] < pivot) result[lo++] = nums[i];
+    if (nums[j] > pivot) result[hi--] = nums[j];
+}
+while (lo <= hi) result[lo++] = pivot;`;
+{
+  const a = [9, 12, 5, 10, 14, 3, 10], pv = 10, n = 7, res = Array(n).fill('·'), r = recorder(); let lo = 0, hi = n - 1;
+  for (let i = 0, j = n - 1; i < n; i++, j--) { const parts = []; if (a[i] < pv) { res[lo++] = a[i]; parts.push(`${a[i]} < ${pv} → front`); } if (a[j] > pv) { res[hi--] = a[j]; parts.push(`${a[j]} > ${pv} → back`); } r.step(ln(C_PV, 'result[hi--]'), `i = ${i}, j = ${j}: ${parts.join(', ') || 'nothing to place'}.`, [A('nums', a, { ptr: PT({ i, j }), active: [i, j] }), A('result', res, { ptr: PT({ lo, hi }) })]); }
+  while (lo <= hi) res[lo++] = pv;
+  r.step(ln(C_PV, 'while (lo <= hi)'), `Fill the middle with ${pv}: [${res}].`, [A('result', res, { done: range(0, n - 1) })]);
+  ANIM['Partition Array According to Given Pivot'] = W('Two write pointers', C_PV, r.steps);
+}
+
+const C_RS = `
+for (int x : nums) {
+    if (x > 0) { result[pos] = x; pos += 2; }
+    else { result[neg] = x; neg += 2; }
+}`;
+{
+  const a = [3, 1, -2, -5, 2, -4], res = Array(6).fill('·'), r = recorder(); let pos = 0, neg = 1;
+  a.forEach((x, i) => { const at = x > 0 ? pos : neg; res[at] = x; if (x > 0) pos += 2; else neg += 2; r.step(ln(C_RS, x > 0 ? 'result[pos]' : 'result[neg]'), `${x} is ${x > 0 ? 'positive' : 'negative'} → slot ${at}.`, [A('nums', a, { active: [i] }), A('result', res, { active: [at], ptr: PT({ pos: pos < 6 ? pos : -1, neg: neg < 6 ? neg : -1 }) })]); });
+  ANIM['Rearrange Array Elements by Sign'] = W('Two write pointers', C_RS, r.steps);
+}
+
+const C_RV = `
+while (i < j) {
+    if (!isVowel(c[i])) i++;
+    else if (!isVowel(c[j])) j--;
+    else { swap c[i] and c[j]; i++; j--; }
+}`;
+{
+  const c = 'leetcode'.split(''), V = ch => 'aeiouAEIOU'.includes(ch), r = recorder(); let i = 0, j = c.length - 1;
+  while (i < j) { let say, line; if (!V(c[i])) { say = `'${c[i]}' is not a vowel → i++`; line = 'i++;'; } else if (!V(c[j])) { say = `'${c[j]}' is not a vowel → j--`; line = 'j--;'; } else { say = `swap '${c[i]}' and '${c[j]}'`; line = 'swap'; } r.step(ln(C_RV, line), say + '.', [A('s', c, { ptr: PT({ i, j }), active: [i, j] })]); if (!V(c[i])) i++; else if (!V(c[j])) j--; else { [c[i], c[j]] = [c[j], c[i]]; i++; j--; } }
+  r.step(ln(C_RV, 'while'), `Result <b>"${c.join('')}"</b>.`, [A('s', c, { done: c.map((ch, k) => V(ch) ? k : -1).filter(k => k >= 0) })]);
+  ANIM['Reverse Vowels of a String'] = W('Two pointers', C_RV, r.steps);
+}
+
+const C_ME = `
+while (i < j && s.charAt(i) == s.charAt(j)) {
+    char ch = s.charAt(i);
+    while (i <= j && s.charAt(i) == ch) i++;
+    while (j >= i && s.charAt(j) == ch) j--;
+}
+return j - i + 1;`;
+{
+  const s = 'cabaabac'.split(''), r = recorder(); let i = 0, j = s.length - 1;
+  while (i < j && s[i] === s[j]) { const ch = s[i]; r.step(ln(C_ME, 'char ch'), `Both ends are '${ch}'.`, [A('s', s, { ptr: PT({ i, j }), active: [i, j], ghost: [...range(0, i - 1), ...range(j + 1, s.length - 1)] })]); while (i <= j && s[i] === ch) i++; while (j >= i && s[j] === ch) j--; r.step(ln(C_ME, 's.charAt(j) == ch'), `Ate every '${ch}' at both ends.`, [A('s', s, { ptr: PT({ i, j }), ghost: [...range(0, i - 1), ...range(j + 1, s.length - 1)] })]); }
+  r.step(ln(C_ME, 'return'), `Length left: <b>${Math.max(0, j - i + 1)}</b>.`, [A('s', s, { ghost: [...range(0, i - 1), ...range(j + 1, s.length - 1)], done: range(i, j) })]);
+  ANIM['Minimum Length of String After Deleting Similar Ends'] = W('Two pointers', C_ME, r.steps);
+}
+
+const C_LW = `
+for (int j = 0; j < s.length() && i < w.length(); j++)
+    if (w.charAt(i) == s.charAt(j)) i++;
+return i == w.length();`;
+{
+  const s = 'abpcplea'.split(''), r = recorder();
+  for (const w of ['ale', 'apple', 'monkey']) { const wa = w.split(''); let i = 0; for (let j = 0; j < s.length && i < wa.length; j++) { const m = wa[i] === s[j]; if (m) i++; if (m) r.step(ln(C_LW, 'i++'), `"${w}": '${s[j]}' matches → i = ${i}.`, [A('s', s, { active: [j] }), A('word', wa, { done: range(0, i - 1) })]); } r.step(ln(C_LW, 'return'), `"${w}" ${i === wa.length ? 'is' : 'is not'} a subsequence${w === 'apple' ? ' and is longer → best' : ''}.`, [A('word', wa, { done: range(0, i - 1), bad: i < wa.length ? [i] : [] })]); }
+  ANIM['Longest Word in Dictionary through Deleting'] = W('Two-pointer subsequence check', C_LW, r.steps);
+}
+
+const C_FH = `
+for (int j = n - 1; j > 0; j--)
+    if (colors[j] != colors[0]) { best = j; break; }
+for (int i = 0; i < n - 1; i++)
+    if (colors[i] != colors[n - 1]) { best = Math.max(best, n - 1 - i); break; }`;
+{
+  const c = [1, 8, 3, 8, 3], r = recorder();
+  r.step(ln(C_FH, 'best = j'), 'From house 0 (colour 1): the last house (3) differs → distance 4.', [A('colors', c, { active: [0, 4] })], { best: 4 });
+  r.step(ln(C_FH, 'n - 1 - i'), 'From the last house (3): house 0 (1) already differs → distance 4. Answer <b>4</b>.', [A('colors', c, { done: [0, 4] })], { best: 4 });
+  ANIM['Two Furthest Houses With Different Colors'] = W('Check both ends', C_FH, r.steps);
+}
+
+const C_PD = `
+if (d[prev] == d[i]) {
+    for (int k = prev + 1; k < i; k++) d[k] = d[i];
+} else if (d[prev] == 'R' && d[i] == 'L') {
+    for (int lo = prev + 1, hi = i - 1; lo < hi; lo++, hi--) {
+        d[lo] = 'R';
+        d[hi] = 'L';
+    }
+}
+prev = i;`;
+{
+  const d = ('L' + '.L.R...LR..L..' + 'R').split(''), r = recorder(); let prev = 0;
+  for (let i = 1; i < d.length; i++) { if (d[i] === '.') continue; const a = d[prev], b = d[i]; let say, line; if (a === b) { for (let k = prev + 1; k < i; k++) d[k] = b; say = `${a}…${b}: fill the gap with ${b}`; line = 'd[k] = d[i]'; } else if (a === 'R' && b === 'L') { for (let lo = prev + 1, hi = i - 1; lo < hi; lo++, hi--) { d[lo] = 'R'; d[hi] = 'L'; } say = 'R…L: close in from both sides'; line = "d[lo] = 'R'"; } else { say = 'L…R: the gap stays standing'; line = 'prev = i'; } if (i - prev > 1 || a === 'R' && b === 'L') r.step(ln(C_PD, line), say + '.', [A('dominoes (with sentinels)', d, { ptr: PT({ prev, i }), active: [prev, i], done: range(prev + 1, i - 1) })]); prev = i; }
+  r.step(ln(C_PD, 'prev = i'), `Final: <b>${d.slice(1, -1).join('')}</b>.`, [A('result', d.slice(1, -1))]);
+  ANIM['Push Dominoes'] = W('Two pointers over segments', C_PD, r.steps);
+}
+
+const C_LM = `
+if (end + 1 < n && arr[end] < arr[end + 1]) {
+    while (end + 1 < n && arr[end] < arr[end + 1]) end++;
+    if (end + 1 < n && arr[end] > arr[end + 1]) {
+        while (end + 1 < n && arr[end] > arr[end + 1]) end++;
+        best = Math.max(best, end - base + 1);
+    }
+}
+base = Math.max(end, base + 1);`;
+{
+  const a = [2, 1, 4, 7, 3, 2, 5, 6, 1], n = a.length, r = recorder(); let best = 0, base = 0;
+  while (base < n) { let end = base; if (end + 1 < n && a[end] < a[end + 1]) { while (end + 1 < n && a[end] < a[end + 1]) end++; const peak = end; if (end + 1 < n && a[end] > a[end + 1]) { while (end + 1 < n && a[end] > a[end + 1]) end++; best = Math.max(best, end - base + 1); r.step(ln(C_LM, 'best = Math.max'), `base ${base}: up to peak ${a[peak]}, down to index ${end} → length ${end - base + 1}. best ${best}.`, [A('arr', a, { ptr: PT({ base, peak, end }), done: range(base, end) })], { best }); } else r.step(ln(C_LM, 'while (end + 1 < n && arr[end] < arr[end + 1])'), `base ${base}: climbs but never descends.`, [A('arr', a, { ptr: PT({ base, end }), warn: range(base, end) })], { best }); } base = Math.max(end, base + 1); }
+  ANIM['Longest Mountain in Array'] = W('Walk up then down', C_LM, r.steps);
+}
+
+const C_SR = `
+while (j > 0 && arr[j - 1] <= arr[j]) j--;
+int best = j;
+for (int i = 0; i < n; i++) {
+    if (i > 0 && arr[i] < arr[i - 1]) break;
+    while (j < n && arr[j] < arr[i]) j++;
+    best = Math.min(best, j - i - 1);
+}`;
+{
+  const a = [1, 2, 3, 10, 4, 2, 3, 5], n = a.length, r = recorder(); let j = n - 1;
+  while (j > 0 && a[j - 1] <= a[j]) j--;
+  let best = j; r.step(ln(C_SR, 'int best'), `Sorted suffix starts at ${j}. Removing everything before it costs ${j}.`, [A('arr', a, { ptr: PT({ j }), done: range(j, n - 1) })], { best });
+  for (let i = 0; i < n; i++) { if (i > 0 && a[i] < a[i - 1]) { r.step(ln(C_SR, 'break'), `arr[${i}] breaks the sorted prefix → stop. Answer <b>${best}</b>.`, [A('arr', a, { bad: [i] })], { best }); break; } while (j < n && a[j] < a[i]) j++; best = Math.min(best, j - i - 1); r.step(ln(C_SR, 'best = Math.min'), `keep prefix up to ${i} (${a[i]}), suffix from ${j}: remove ${j - i - 1}. best ${best}.`, [A('arr', a, { ptr: PT({ i, j }), done: [...range(0, i), ...range(j, n - 1)], ghost: range(i + 1, j - 1) })], { best }); }
+  ANIM['Shortest Subarray to be Removed to Make Array Sorted'] = W('Prefix and suffix pointers', C_SR, r.steps);
+}
+
+const C_SU = `
+for (int i = 0; i < n; i++) {
+    max = Math.max(max, nums[i]);
+    if (nums[i] < max) end = i;
+    min = Math.min(min, nums[n - 1 - i]);
+    if (nums[n - 1 - i] > min) start = n - 1 - i;
+}`;
+{
+  const a = [2, 6, 4, 8, 10, 9, 15], n = 7, r = recorder(); let mx = -Infinity, mn = Infinity, end = -1, start = 0;
+  for (let i = 0; i < n; i++) { mx = Math.max(mx, a[i]); if (a[i] < mx) end = i; const k = n - 1 - i; mn = Math.min(mn, a[k]); if (a[k] > mn) start = k; r.step(ln(C_SU, 'if (nums[n - 1 - i] > min)'), `left ${a[i]} vs max ${mx}${a[i] < mx ? ' → end = ' + i : ''}; right ${a[k]} vs min ${mn}${a[k] > mn ? ' → start = ' + k : ''}.`, [A('nums', a, { ptr: PT({ i, k }), active: [i, k], warn: end >= 0 ? range(start, end) : [] })], { max: mx, min: mn, start, end }); }
+  r.step(ln(C_SU, 'start = n - 1 - i'), `Sort [${start}, ${end}] → length <b>${end - start + 1}</b>.`, [A('nums', a, { done: range(start, end) })]);
+  ANIM['Shortest Unsorted Continuous Subarray'] = W('One pass both ways', C_SU, r.steps);
+}
+
+const C_PL = `
+for (int i = 0; i < s.length(); i++) {
+    end = Math.max(end, last[s.charAt(i) - 'a']);
+    if (i == end) {
+        sizes.add(end - start + 1);
+        start = i + 1;
+    }
+}`;
+{
+  const s = 'ababcbacadefegdehijhklij'.split(''), last = {}, r = recorder(), sizes = []; s.forEach((c, i) => last[c] = i);
+  let start = 0, end = 0;
+  for (let i = 0; i < s.length; i++) { const old = end; end = Math.max(end, last[s[i]]); if (i === end) { sizes.push(end - start + 1); r.step(ln(C_PL, 'sizes.add'), `i = ${i} reaches end → cut a part of size ${end - start + 1}.`, [A('s', s, { ptr: PT({ start, i }), done: range(start, i) }), R('sizes', sizes)]); start = i + 1; } else if (end !== old || i === start) r.step(ln(C_PL, 'end = Math.max'), `'${s[i]}' last appears at ${last[s[i]]} → end ${end}.`, [A('s', s, { ptr: PT({ start, i, end }), warn: range(start, end), active: [i] }), R('sizes', sizes)], { end }); }
+  ANIM['Partition Labels'] = W('Last index + furthest reach', C_PL, r.steps);
+}
+
+const C_GP = `
+for (int i = 0; i < nums.length; i++) {
+    if (i > end) result = result * 2 % MOD;
+    end = Math.max(end, last.get(nums[i]));
+}`;
+{
+  const a = [1, 2, 1, 3, 4, 3, 5], last = {}, r = recorder(); a.forEach((x, i) => last[x] = i);
+  let end = 0, res = 1;
+  for (let i = 0; i < a.length; i++) { const cut = i > end; if (cut) res *= 2; end = Math.max(end, last[a[i]]); r.step(ln(C_GP, cut ? 'result * 2' : 'end = Math.max'), `${a[i]}${cut ? ': a new block starts → result × 2' : ''}, its last index ${last[a[i]]} → end ${end}. result ${res}.`, [A('nums', a, { ptr: PT({ i, end }), active: [i] })], { result: res }); }
+  r.step(ln(C_GP, 'result * 2'), `Blocks [1,2,1] [3,4,3] [5]: 2 gaps → <b>${res}</b> partitions.`, [R('answer', [res], { done: [0] })]);
+  ANIM['Count the Number of Good Partitions'] = W('Furthest reach + doubling', C_GP, r.steps);
+}
+
+const C_CA = `
+for (int i = 0; i < nums.length; i++) {
+    run = (i > 0 && nums[i] != nums[i - 1]) ? run + 1 : 1;
+    count += run;
+}`;
+{
+  const a = [0, 1, 1, 0, 1, 0], r = recorder(); let run = 0, c = 0;
+  a.forEach((x, i) => { run = i > 0 && x !== a[i - 1] ? run + 1 : 1; c += run; r.step(ln(C_CA, 'count += run'), `${x}: run ending here ${run} → +${run}. count ${c}.`, [A('nums', a, { active: [i], done: range(i - run + 1, i - 1) })], { run, count: c }); });
+  ANIM['Count Alternating Subarrays'] = W('Run length', C_CA, r.steps);
+}
+
+const META = [{"name": "Remove Duplicates from Sorted Array", "hook": "The reader walks every cell; the <b>writer only moves when a new value appears</b>.", "mantra": "nums[i] ≠ last kept → nums[k++] = nums[i]", "statement": "nums is sorted. Remove duplicates in place so each value appears once, and return the number of kept values k.", "recall": [["Why compare with nums[k − 1]?", "It is the last value written."], ["What is past index k?", "Anything; the judge ignores it."]], "links": [["Remove Duplicates from Sorted Array II", 1]]}, {"name": "Remove Duplicates from Sorted Array II", "hook": "Allow two copies: write x unless it equals <b>nums[k − 2]</b>, the value two slots back in the written part.", "mantra": "k < 2 or x ≠ nums[k − 2] → write", "statement": "nums is sorted. Keep at most two copies of each value in place and return the new length.", "recall": [["Generalise to at most m copies?", "Compare with nums[k − m]."], ["Why the written part, not the original?", "The original may already be overwritten."]], "links": [["Remove Duplicates from Sorted Array", 0]]}, {"name": "Sort Colors", "hook": "Three zones: <b>0s before low, 1s up to mid, 2s after high</b>. A 0 swaps to low, a 2 swaps to high, a 1 just moves on.", "mantra": "0 → swap low, low++, mid++ · 1 → mid++ · 2 → swap high, high--", "statement": "nums holds 0 (red), 1 (white) and 2 (blue). Sort it in place in one pass without a library sort.", "recall": [["Why not mid++ after swapping a 2?", "The value from high is unknown."], ["Why is mid++ safe after a 0 swap?", "What comes from low is always a 1 (or the same cell)."]], "links": [["Sort Array By Parity", 3], ["Partition Array According to Given Pivot", 4]]}, {"name": "Sort Array By Parity", "hook": "Left pointer stops on an <b>odd</b>, right pointer stops on an <b>even</b>, then they swap.", "mantra": "even at i → i++ · odd at j → j-- · else swap", "statement": "Return nums with all even numbers before all odd numbers (any order inside each group).", "recall": [["Stable version?", "Write evens then odds into a new array."], ["Same idea?", "Quicksort partition."]], "links": [["Sort Colors", 2]]}, {"name": "Partition Array According to Given Pivot", "hook": "Fill <b>smaller values from the front</b> (reading left to right) and <b>larger values from the back</b> (reading right to left) in the same loop; pivots fill the middle.", "mantra": "i reads forward → lo · j reads backward → hi · pivots in [lo, hi]", "statement": "Rearrange nums so values &lt; pivot come first, then values == pivot, then values &gt; pivot, keeping the relative order inside the &lt; and &gt; groups.", "recall": [["Why read backward for larger values?", "Back to back keeps their order."], ["In place and stable?", "Not in O(n) time; this needs the output array."]], "links": [["Sort Colors", 2]]}, {"name": "Rearrange Array Elements by Sign", "hook": "Two write pointers: positives go to <b>0, 2, 4, …</b>, negatives to <b>1, 3, 5, …</b>.", "mantra": "positive → pos += 2 · negative → neg += 2", "statement": "nums has equal numbers of positive and negative integers. Return an array that alternates positive, negative, … keeping each group's order.", "recall": [["Why start neg at 1?", "The answer starts with a positive."], ["Unequal counts version?", "Alternate while both remain, then append the rest."]], "links": [["Partition Array According to Given Pivot", 4]]}, {"name": "Reverse Vowels of a String", "hook": "Both pointers skip consonants; when <b>both sit on vowels</b>, swap and step in.", "mantra": "skip non-vowels · swap vowels · i++, j--", "statement": "Reverse only the vowels (a, e, i, o, u in either case) of s.", "recall": [["Why a char array?", "Java strings are immutable."], ["Upper case?", "Included in the vowel set."]], "links": [["Sort Array By Parity", 3]]}, {"name": "Minimum Length of String After Deleting Similar Ends", "hook": "While both ends show <b>the same letter</b>, eat the whole run of that letter from each side.", "mantra": "ends equal → strip runs of ch · stop when they differ", "statement": "Repeatedly delete a non-empty prefix and suffix made of the same single character (prefix and suffix must not overlap). Return the minimum length left.", "recall": [["Why i &lt;= j in the inner loops?", "A middle run can be fully eaten, leaving 0."], ["Answer for \"aabaa\"?", "1 (\"b\")."]], "links": [["Reverse Vowels of a String", 6]]}, {"name": "Longest Word in Dictionary through Deleting", "hook": "For each word, a <b>subsequence check with two pointers</b>: the word pointer moves only on a match.", "mantra": "skip words that cannot win · isSubsequence · keep longest, then smallest", "statement": "Return the longest word in dictionary that can be formed by deleting letters of s; ties go to the lexicographically smallest. Return \"\" if none.", "recall": [["Tie rule?", "Same length → smaller compareTo wins."], ["Faster check for many words?", "Next-position table for s: O(|w|) per word."]], "links": []}, {"name": "Two Furthest Houses With Different Colors", "hook": "The best pair always uses <b>an end house</b>. Pair house 0 with the furthest different colour, and the last house likewise.", "mantra": "from 0: last j with a different colour · from n − 1: first i with a different colour", "statement": "Return the maximum distance between two houses with different colours.", "recall": [["Why only the ends?", "An end pairs with i or j for a longer distance."], ["Brute force?", "All pairs, O(n²)."]], "links": []}, {"name": "Push Dominoes", "hook": "Look only at <b>pairs of pushed dominoes</b>. Same letters fill the gap; <b>R…L</b> meets in the middle; <b>L…R</b> leaves the gap standing.", "mantra": "L…L / R…R → fill · R…L → close from both sides · L…R → stay", "statement": "A row of dominoes is given as a string of L, R and . (standing). Return the final state after all forces settle.", "recall": [["What happens in the exact middle of R…L?", "It stays standing (odd gap)."], ["Why the sentinels?", "Edges behave like L on the left and R on the right."]], "links": [["Partition Labels", 14]]}, {"name": "Longest Mountain in Array", "hook": "From a base, <b>climb while increasing, then descend while decreasing</b>. A real mountain needs both. Jump to where it ended.", "mantra": "base → up run → down run → length · base = end", "statement": "Return the length of the longest subarray that strictly increases then strictly decreases (at least 3 long), or 0.", "recall": [["Why max(end, base + 1)?", "Flat or descending starts must still move."], ["DP version?", "up[i] and down[i] arrays."]], "links": []}, {"name": "Shortest Subarray to be Removed to Make Array Sorted", "hook": "What is kept is a <b>sorted prefix plus a sorted suffix</b>. Walk the prefix with i and push j forward until arr[j] ≥ arr[i].", "mantra": "suffix start j · for each prefix i: j until arr[j] ≥ arr[i] · remove j − i − 1", "statement": "Remove one subarray (possibly empty) so the rest is non-decreasing. Return the shortest such length.", "recall": [["Starting answer?", "Remove the whole prefix: j."], ["When does i stop?", "When the prefix stops being sorted."]], "links": [["Shortest Unsorted Continuous Subarray", 13]]}, {"name": "Shortest Unsorted Continuous Subarray", "hook": "Going right, the <b>last element smaller than the running max</b> is the end. Going left, the <b>last element larger than the running min</b> is the start.", "mantra": "end = last i with nums[i] < max · start = last i (from right) with nums[i] > min", "statement": "Find the shortest subarray which, if sorted, makes the whole array sorted. Return its length.", "recall": [["Sorting version?", "Compare with a sorted copy: O(n log n)."], ["Already sorted?", "end stays −1 → 0."]], "links": [["Shortest Subarray to be Removed to Make Array Sorted", 12]]}, {"name": "Partition Labels", "hook": "Record each letter's <b>last index</b>. Scan, stretching end to the furthest last index; when <b>i reaches end</b>, cut.", "mantra": "end = max(end, last[c]) · i == end → cut", "statement": "Split s into as many parts as possible so each letter appears in at most one part. Return the part sizes.", "recall": [["Why is cutting early optimal?", "Any valid cut is a place where i == end."], ["Interval view?", "Merge each letter's [first, last] interval."]], "links": [["Count the Number of Good Partitions", 15]]}, {"name": "Count the Number of Good Partitions", "hook": "Find the minimal blocks like Partition Labels. With <b>b blocks</b>, each of the b − 1 gaps is cut or not → <b>2^(b−1)</b>.", "mantra": "i > end → new block, result × 2 · end = max(end, last[x])", "statement": "A good partition splits nums into contiguous parts so no value appears in two parts. Count good partitions mod 10⁹ + 7.", "recall": [["Why 2^(b − 1)?", "Each gap between blocks is independently cut or kept."], ["Link?", "Partition Labels finds the same blocks."]], "links": [["Partition Labels", 14]]}, {"name": "Count Alternating Subarrays", "hook": "Keep the length of the <b>alternating run ending here</b>; it is also the number of alternating subarrays ending here.", "mantra": "differs from previous → run + 1 · else 1 · count += run", "statement": "nums is binary. Count subarrays where no two adjacent elements are equal.", "recall": [["Why long?", "Up to n(n + 1)/2 ≈ 5·10⁹."], ["Run-block version?", "Jump over each run and add L(L + 1)/2."]], "links": []}];
+mount({
+  title: "Two Pointers In Place and Scans Animations",
+  sub: "One pointer <b>reads</b>, another <b>writes</b> or guards a boundary; or two pointers squeeze in from both ends. Every element is touched a constant number of times.",
+  problems: META.map(m => {
+    if (!ANIM[m.name]) throw new Error('missing animation: ' + m.name);
+    return { name: m.name, hook: m.hook, mantra: m.mantra, statement: m.statement, anims: ANIM[m.name], recall: m.recall, links: m.links };
+  })
+});
+</script>
+</body>
+</html>

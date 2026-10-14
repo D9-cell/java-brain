@@ -123,7 +123,7 @@ Each topic folder has `<Topic> Animations.html`; the Java lives in each problem 
 | Subsequences Stacks and Greedy | 19 | `Strings/Subsequences Stacks and Greedy/…` |
 | Pattern Matching | 9 | `Strings/Pattern Matching/…` |
 
-**Arrays: ⏳ in progress** (6 phases, about 383 notes). Phase 1 Binary Search ✅ (56 notes in 4 pages). Phase 2 Prefix Sums and Difference Arrays ✅ (60 notes in 5 pages). Every solution was checked against a brute-force version or the published samples.
+**Arrays: ⏳ in progress** (6 phases, about 383 notes). Phase 1 Binary Search ✅ (56 notes in 4 pages). Phase 2 Prefix Sums and Difference Arrays ✅ (60 notes in 5 pages). Phase 3 Two Pointers, Intervals and Sorting ✅ (75 notes in 6 pages). Every solution was checked against a brute-force version or the published samples.
 
 | Topic | Problems | Page |
 | --- | --- | --- |
@@ -136,11 +136,17 @@ Each topic folder has `<Topic> Animations.html`; the Java lives in each problem 
 | Prefix Variants | 13 | `Arrays/Prefix Variants/…` |
 | Difference Arrays | 14 | `Arrays/Difference Arrays/…` |
 | Hash Map Pair Counting | 9 | `Arrays/Hash Map Pair Counting/…` |
+| Two Pointers on Sorted Arrays | 14 | `Arrays/Two Pointers on Sorted Arrays/…` |
+| Two Pointers In Place and Scans | 17 | `Arrays/Two Pointers In Place and Scans/…` |
+| Two Pointer Windows | 9 | `Arrays/Two Pointer Windows/…` |
+| Merging Intervals | 11 | `Arrays/Merging Intervals/…` |
+| Rooms Events and Calendars | 11 | `Arrays/Rooms Events and Calendars/…` |
+| Sorting Techniques | 13 | `Arrays/Sorting Techniques/…` |
 
-Next phases: 3 Two Pointers, Intervals and Sorting · 4 Matrices and Grids · 5 Easy Set and Simulation · 6 Classic Array Patterns.
+Next phases: 4 Matrices and Grids · 5 Easy Set and Simulation · 6 Classic Array Patterns.
 
 ### Still to do ⏳
-Arrays phases 3–6 (about 267 notes) · Design (33 C++ files, check overlap with the Design topic)
+Arrays phases 4–6 (about 200 notes) · Design (33 C++ files, check overlap with the Design topic)
 
 ## Bugs found in the originals while porting
 - **Array Pair Sum Divisibility** (HashSet): the set-based approach returns false for `[1,1,3,3], k=4`. Fixed with remainder counts.

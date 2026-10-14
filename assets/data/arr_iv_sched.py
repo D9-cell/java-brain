@@ -1,0 +1,105 @@
+def P(title, java, src, diff, pats, hook, mantra, statement, insight, approaches, recall, connected=(), companies=None, gotcha=None, url=None):
+    return dict(title=title, java=java, src=src, diff=diff, patterns=pats, hook=hook, mantra=mantra, statement=statement, insight=insight,
+                approaches=approaches, recall=recall, connected=list(connected), companies=companies, gotcha=gotcha, url=url)
+A = lambda name, code, t, s, explain=None: dict(name=name, code=code, time=t, space=s, explain=explain)
+CHK = 'Checked against a brute-force version on random inputs when it was written.'
+TOPIC = {
+    'name': 'Rooms Events and Calendars', 'dir': 'Arrays/Rooms Events and Calendars', 'tag': 'arrays', 'anim': 'Rooms Events and Calendars Animations.html',
+    'hook': 'Process intervals **in start order** and keep the right structure for "who is free next".\n1. **Neighbour checks**: sorted order means only neighbours can clash (Meeting Rooms, My Calendar I, Find Right Interval).\n2. **Heap of end times**: the earliest-ending room or chair is the one to reuse (Divide Intervals Into Groups, Meeting Rooms III, Smallest Unoccupied Chair).\n3. **Earliest deadline first**: each day take the open event ending soonest (Maximum Number of Events).\n4. **Sort by end, greedy points**: Set Intersection Size At Least Two.\n5. **Take or skip + binary search for the next event**: Events II, Two Best Non-Overlapping Events.\n6. **Finish the first job early**: Land and Water Rides.',
+    'toolkit': '''| Need | Java |
+|---|---|
+| Min-heap of ends | `PriorityQueue<Integer> ends = new PriorityQueue<>()` |
+| Heap of [time, id] | `new PriorityQueue<long[]>((a, b) -> a[0] != b[0] ? Long.compare(a[0], b[0]) : Long.compare(a[1], b[1]))` |
+| Neighbours of a key | `TreeMap.floorEntry(k)`, `ceilingEntry(k)` |
+| First start after t | binary search on starts, `events[mid][0] > t` |
+| Half-open overlap | `max(starts) < min(ends)` |''',
+    'mermaid': '''graph LR
+  S((Start order)) --> N[Neighbour checks<br/>Meeting Rooms, My Calendar I, Find Right Interval]
+  S --> H[Heap of end times<br/>Divide Into Groups, Meeting Rooms III, Smallest Chair]
+  S --> E[Earliest deadline<br/>Maximum Number of Events]
+  S --> D[Take or skip + binary search<br/>Events II, Two Best Events]
+  X((End order)) --> P[Greedy points<br/>Set Intersection Size At Least Two]
+  F((Two kinds)) --> L[Land and Water Rides]''',
+    'order': '1. [[Meeting Rooms]] ⭐, [[My Calendar I]], [[Find Right Interval]]\n2. [[Divide Intervals Into Minimum Number of Groups]] ⭐, [[The Number of the Smallest Unoccupied Chair]], [[Earliest Finish Time for Land and Water Rides]]\n3. [[Maximum Number of Events That Can Be Attended]] ⭐, [[Two Best Non-Overlapping Events]], [[Meeting Rooms III]]\n4. [[Maximum Number of Events That Can Be Attended II]], [[Set Intersection Size At Least Two]]',
+    'cross': ['[[Meeting Rooms II]] for the room count with a line sweep', '[[My Calendar II]] and [[My Calendar III]] for double and k bookings', '[[Merging Intervals - Pattern Map]] for merging', '[[Heap - Pattern Map]] for more heap scheduling (Single-Threaded CPU, IPO)'],
+    'problems': [
+        P('Meeting Rooms', 'MeetingRooms', 'LeetCode 252', 'Easy', ['Neighbour checks'],
+          'Sort by start. One person can attend all only if **every meeting starts after the previous one ends**.', 'sort · start < previous end → false',
+          'Given meeting intervals [start, end), decide whether one person can attend them all.',
+          'After sorting, if any two meetings overlap, some pair of neighbours overlaps.',
+          [A('Sort + neighbour check', ['canAttendMeetings'], 'O(n log n)', 'O(1)')],
+          [('Why are neighbours enough?', 'The earliest-starting overlapper is right after it.'), ('Touching [1,5] and [5,8]?', 'Allowed (strict <).')],
+          ['[[Meeting Rooms II]]', '[[Meeting Rooms III]]'], companies=['Amazon', 'Meta'], gotcha=CHK),
+        P('My Calendar I', 'MyCalendarI', 'LeetCode 729', 'Medium', ['Neighbour checks', 'TreeMap'],
+          'Bookings never overlap, so a new one can only clash with **the booking just before it or just after it**.', 'floorEntry end > start → no · ceilingEntry start < end → no · else book',
+          'Implement book(start, end) for half-open intervals; accept it only if it does not overlap an existing booking.',
+          'Kept bookings are disjoint and sorted by start inside the TreeMap, so two lookups decide in O(log n).',
+          [A('TreeMap neighbours', ['MyCalendar'], 'O(log n) per book', 'O(n)')],
+          [('Which two entries are checked?', 'floorEntry(start) and ceilingEntry(start).'), ('Brute force?', 'Compare with every booking: O(n) each.')],
+          ['[[My Calendar II]]', '[[My Calendar III]]', '[[Data Stream as Disjoint Intervals]]'], companies=['Google'], gotcha=CHK),
+        P('Find Right Interval', 'FindRightInterval', 'LeetCode 436', 'Medium', ['Neighbour checks', 'TreeMap'],
+          'Map **start → index** in a TreeMap. The right interval of [s, e] is **ceilingEntry(e)**.', 'starts in TreeMap · ceilingEntry(end) · else −1',
+          'Starts are unique. For each interval i, return the index of the interval with the smallest start ≥ end_i, or -1.',
+          'A sorted array of starts with a lower-bound binary search works the same.',
+          [A('TreeMap ceiling', ['findRightInterval'], 'O(n log n)', 'O(n)')],
+          [('Can an interval be its own right interval?', 'Yes, when start == end.'), ('Array version?', 'Sort [start, index] pairs and binary search.')],
+          ['[[Successful Pairs of Spells and Potions]]'], gotcha=CHK),
+        P('Set Intersection Size At Least Two', 'SetIntersectionSizeAtLeastTwo', 'LeetCode 757', 'Hard', ['Sort by end', 'Greedy points'],
+          'Sort by end (ties: start descending). Keep the **two largest chosen points p1 < p2**. If an interval holds none, add its last two points; if it holds one, add its last point.', 'start > p2 → add end − 1, end · start > p1 → add end',
+          'Find the smallest set of integers such that every interval contains at least two of them.',
+          'Points as far right as possible help the most later intervals. Start descending on ties handles the shorter interval first, so its points also land in the longer one.',
+          [A('Greedy right points', ['intersectionSizeTwo'], 'O(n log n)', 'O(1)')],
+          [('Why the rightmost points?', 'Later intervals end later, so right points are more useful.'), ('Why start descending on equal ends?', 'The tighter interval decides the points first.')],
+          ['[[Minimum Number of Arrows to Burst Balloons]]'], gotcha=CHK),
+        P('Divide Intervals Into Minimum Number of Groups', 'DivideIntervalsIntoMinimumNumberOfGroups', 'LeetCode 2406', 'Medium', ['Heap of end times', 'Line sweep'],
+          'Groups needed = **deepest overlap**. Heap version: reuse the group that **ends earliest** if it ends before the new start.', 'heap top < start → reuse · push end · answer = heap size',
+          'Intervals are inclusive [left, right]. Divide them into the fewest groups with no two intersecting intervals in a group.',
+          'Inclusive ends: [1, 5] and [5, 8] intersect, so a group is reusable only when its end < the new start.',
+          [A('Min-heap of ends', ['minGroups'], 'O(n log n)', 'O(n)'),
+           A('Line sweep', ['minGroupsSweep'], 'O(n + maxEnd)', 'O(maxEnd)', '+1 at left, −1 at right + 1; the maximum running sum is the answer.')],
+          [('Why right + 1 in the sweep?', 'The interval still covers the right point.'), ('Same as?', '[[Meeting Rooms II]] with inclusive ends.')],
+          ['[[Meeting Rooms II]]', '[[Car Pooling]]'], gotcha=CHK),
+        P('Meeting Rooms III', 'MeetingRoomsIII', 'LeetCode 2402', 'Hard', ['Heap of end times', 'Two heaps'],
+          'Two heaps: **free rooms by number**, **busy rooms by (end, number)**. Free every room that ended; if none is free, **delay the meeting** to the earliest-ending room.', 'release ended → free heap · free → lowest room · else delay into earliest room',
+          'n rooms, meetings with unique starts. Each meeting takes the lowest free room; if none is free it waits for the earliest room to free (keeping its length). Return the room that held the most meetings (lowest number on ties).',
+          'End times grow beyond int when meetings are delayed many times, so the busy heap stores long.',
+          [A('Free heap + busy heap', ['mostBooked'], 'O(m log m + m log n)', 'O(n)')],
+          [('Why long?', 'Delayed ends can exceed 2³¹.'), ('Tie on end time in busy?', 'Lower room number first.')],
+          ['[[The Number of the Smallest Unoccupied Chair]]', '[[Single-Threaded CPU]]'], companies=['Google'], gotcha=CHK),
+        P('The Number of the Smallest Unoccupied Chair', 'TheNumberOfTheSmallestUnoccupiedChair', 'LeetCode 1942', 'Medium', ['Heap of end times', 'Two heaps'],
+          'Sort by arrival. Before seating, **return every chair whose friend has left** to a min-heap of free chairs; seat in the smallest.', 'leaving.peek ≤ arrival → free chair · seat = min free or next new chair',
+          'Friends arrive and leave at given times; each takes the smallest free chair (a chair freed at time t is usable at t). Return the chair of targetFriend.',
+          'Arrival times are distinct, so the target friend is found by its arrival time after sorting.',
+          [A('Free heap + leaving heap', ['smallestChair'], 'O(n log n)', 'O(n)')],
+          [('Why ≤ when freeing?', 'A chair freed at time t can be taken at t.'), ('Why nextChair?', 'New chairs are only needed when no freed one exists.')],
+          ['[[Meeting Rooms III]]'], gotcha=CHK),
+        P('Maximum Number of Events That Can Be Attended', 'MaximumNumberOfEventsThatCanBeAttended', 'LeetCode 1353', 'Medium', ['Earliest deadline first', 'Heap'],
+          'Go day by day. Add events that start today, drop expired ones, then **attend the open event that ends soonest**.', 'add starts · drop ended · poll min end · attended++',
+          'events[i] = [start, end]; you may attend one event per day, on any day within its range. Return the maximum number attended.',
+          'Exchange argument: the event with the nearest deadline has the fewest days left, so serving it first never hurts.',
+          [A('Day sweep + min-heap', ['maxEvents'], 'O((n + D) log n)', 'O(n)')],
+          [('Why the soonest end?', 'Others can still be attended later.'), ('Skip empty days faster?', 'Jump day to the next start when the heap is empty.')],
+          ['[[Maximum Number of Events That Can Be Attended II]]'], gotcha=CHK),
+        P('Maximum Number of Events That Can Be Attended II', 'MaximumNumberOfEventsThatCanBeAttendedII', 'LeetCode 1751', 'Hard', ['Take or skip', 'Binary search'],
+          'Sort by start. For event i: **skip** it, or **take** it and jump to the first event starting after its end, with one less pick.', 'dp[i][j] = max(dp[i + 1][j], value + dp[next[i]][j − 1])',
+          'events[i] = [start, end, value], inclusive days. Attend at most k non-overlapping events (one event ending on day d blocks events starting on d). Return the max value.',
+          'next[i] is found once per event by binary search, so the DP is O(n·k) after O(n log n) setup.',
+          [A('DP + binary search', ['maxValue', 'firstStartAfter'], 'O(n log n + n·k)', 'O(n·k)')],
+          [('Why start > end in the search?', 'Inclusive days: starting on the end day overlaps.'), ('k = 2 special case?', '[[Two Best Non-Overlapping Events]].')],
+          ['[[Two Best Non-Overlapping Events]]', '[[Maximum Profit in Job Scheduling]]'], gotcha=CHK),
+        P('Two Best Non-Overlapping Events', 'TwoBestNonOverlappingEvents', 'LeetCode 2054', 'Medium', ['Binary search', 'Suffix maximum'],
+          'Sort by start and build a **suffix max of values**. For each event, binary search the first event starting after it ends; add that suffix max.', 'bestFrom[i] = max value from i on · e + bestFrom[first start > end]',
+          'events[i] = [start, end, value], inclusive. Choose at most two non-overlapping events to maximise the value sum.',
+          'bestFrom[n] = 0 covers "take just one event".',
+          [A('Sort + suffix max + binary search', ['maxTwoEvents'], 'O(n log n)', 'O(n)')],
+          [('Why a suffix max?', 'Every event starting later is a valid partner.'), ('Single event?', 'Partner bestFrom[n] = 0.')],
+          ['[[Maximum Number of Events That Can Be Attended II]]'], gotcha=CHK),
+        P('Earliest Finish Time for Land and Water Rides', 'EarliestFinishTimeForLandAndWaterRides', 'LeetCode 3633, 3635', 'Medium', ['Two kinds', 'Greedy'],
+          'Try both orders. For "land first": **finish a land ride as early as possible**, then pick the water ride that ends first from that moment.', 'first = min(start + duration) · best = min(max(first, start2) + dur2) · try both orders',
+          'Ride exactly one land ride and one water ride, in either order. A ride can start at its opening time or later. Return the earliest time you can finish both. (Part II has larger inputs.)',
+          'Whatever second ride is chosen, being free earlier never hurts, so the first ride should be the one that ends earliest. That makes it O(n + m), which also solves Part II.',
+          [A('Greedy both orders', ['earliestFinishTime', 'finish'], 'O(n + m)', 'O(1)')],
+          [('Why the earliest-ending first ride?', 'A later finish can only delay the second ride.'), ('Brute force?', 'All pairs in both orders: O(n·m), fine for Part I.')],
+          ['[[Two Best Non-Overlapping Events]]'], gotcha=CHK),
+    ]
+}

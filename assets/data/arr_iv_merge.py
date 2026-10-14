@@ -1,0 +1,105 @@
+def P(title, java, src, diff, pats, hook, mantra, statement, insight, approaches, recall, connected=(), companies=None, gotcha=None, url=None):
+    return dict(title=title, java=java, src=src, diff=diff, patterns=pats, hook=hook, mantra=mantra, statement=statement, insight=insight,
+                approaches=approaches, recall=recall, connected=list(connected), companies=companies, gotcha=gotcha, url=url)
+A = lambda name, code, t, s, explain=None: dict(name=name, code=code, time=t, space=s, explain=explain)
+CHK = 'Checked against a brute-force version on random inputs when it was written.'
+TOPIC = {
+    'name': 'Merging Intervals', 'dir': 'Arrays/Merging Intervals', 'tag': 'arrays', 'anim': 'Merging Intervals Animations.html',
+    'hook': '**Sort by start**, then keep one running block: if the next start is inside the block, **stretch its end**; otherwise **close it and open a new one**.\n1. **Merge**: Merge Intervals, Insert Interval, Count Days Without Meetings, Grid Cut into Sections.\n2. **Two sorted lists**: intersect the current pair, **advance whichever ends first** (Interval List Intersections, Meeting Scheduler).\n3. **Covering**: sort start ascending, end descending; count ends that beat the max (Remove Covered Intervals).\n4. **Runs as intervals**: Summary Ranges, Data Stream as Disjoint Intervals, Special Array II.\n5. **Bands of values**: Minimum Operations to Make Array Elements Zero splits ranges by powers of 4.',
+    'toolkit': '''| Need | Java |
+|---|---|
+| Sort by start | `Arrays.sort(a, (x, y) -> Integer.compare(x[0], y[0]))` |
+| Start up, end down | `x[0] != y[0] ? Integer.compare(x[0], y[0]) : Integer.compare(y[1], x[1])` |
+| Growing output | `List<int[]>` then `toArray(new int[0][])` |
+| Last merged | `merged.get(merged.size() - 1)` |
+| Ordered starts | `TreeMap<Integer, Integer>` with `floorEntry` |
+| Overlap of [a, b] and [c, d] | `max(a, c) <= min(b, d)` |''',
+    'mermaid': '''graph LR
+  M((Sort by start)) --> G[Merge running block<br/>Merge Intervals, Insert Interval, Count Days, Grid Cut]
+  M --> T[Two lists, advance earlier end<br/>Interval List Intersections, Meeting Scheduler]
+  M --> C[Covering<br/>Remove Covered Intervals]
+  R((Runs as intervals)) --> S[Summary Ranges, Data Stream, Special Array II]
+  B((Value bands)) --> Z[Array Elements Zero]''',
+    'order': '1. [[Merge Intervals]] ⭐, [[Summary Ranges]], [[Insert Interval]] ⭐\n2. [[Interval List Intersections]] ⭐, [[Meeting Scheduler]], [[Remove Covered Intervals]], [[Count Days Without Meetings]]\n3. [[Special Array II]], [[Check if Grid can be Cut into Sections]], [[Data Stream as Disjoint Intervals]]\n4. [[Minimum Operations to Make Array Elements Zero]]',
+    'cross': ['[[Rooms Events and Calendars - Pattern Map]] for scheduling with heaps', '[[Intervals and Scheduling - Pattern Map]] for greedy interval picks (Non-overlapping Intervals, Arrows)', '[[Line Sweep - Pattern Map]] for counting overlaps with +1/−1 events', '[[Partition Labels]] for merging letter ranges'],
+    'problems': [
+        P('Merge Intervals', 'MergeIntervals', 'LeetCode 56', 'Medium', ['Merge running block'],
+          'Sort by start. **Next start ≤ current end → stretch the end**; otherwise push a new block.', 'sort · overlap → end = max · else new block',
+          'Merge all overlapping intervals and return the non-overlapping intervals that cover the same points.',
+          'After sorting by start, an interval can only overlap the last merged block; earlier blocks end before it begins.',
+          [A('Sort + merge', ['merge'], 'O(n log n)', 'O(n)')],
+          [('Why max for the end?', 'A contained interval must not shrink the block.'), ('Touching [1,4] and [4,5]?', 'They merge (≤).')],
+          ['[[Insert Interval]]', '[[Partition Labels]]', '[[Non-overlapping Intervals]]'], companies=['Amazon', 'Google', 'Meta'], gotcha=CHK),
+        P('Insert Interval', 'InsertInterval', 'LeetCode 57', 'Medium', ['Merge running block'],
+          'Three phases: **copy what ends before**, **swallow what overlaps** into the new interval, **copy the rest**.', 'end < start → copy · start ≤ end → absorb · then copy',
+          'intervals is sorted and non-overlapping. Insert newInterval and merge where needed.',
+          'The list is already sorted, so there is no sort: one pass, O(n).',
+          [A('Three-phase pass', ['insert'], 'O(n)', 'O(n)')],
+          [('Condition for "before"?', 'intervals[i][1] < newStart.'), ('Condition for "overlap"?', 'intervals[i][0] ≤ newEnd.')],
+          ['[[Merge Intervals]]'], companies=['Google', 'LinkedIn'], gotcha=CHK),
+        P('Interval List Intersections', 'IntervalListIntersections', 'LeetCode 986', 'Medium', ['Two lists, advance earlier end'],
+          'Overlap is **[max of starts, min of ends]**. Then drop **whichever interval ends first**; it cannot meet anything else.', 'lo = max starts · hi = min ends · advance the earlier end',
+          'Two lists of disjoint sorted intervals are given. Return their intersection.',
+          'The interval that ends first is finished: every later interval in the other list starts after the current one.',
+          [A('Two pointers', ['intervalIntersection'], 'O(n + m)', 'O(1) extra')],
+          [('Why advance the earlier end?', 'It cannot overlap the next interval of the other list.'), ('Empty overlap test?', 'lo > hi.')],
+          ['[[Meeting Scheduler]]'], companies=['Meta'], gotcha=CHK),
+        P('Remove Covered Intervals', 'RemoveCoveredIntervals', 'LeetCode 1288', 'Medium', ['Covering'],
+          'Sort by start up, **end down**. An interval survives only if its end **beats the furthest end so far**.', 'sort (start ↑, end ↓) · end > maxEnd → keep',
+          'Remove intervals covered by another ([a, b] is covered by [c, d] if c ≤ a and b ≤ d). Return the number left.',
+          'Every earlier interval starts no later, so the current one is covered exactly when some earlier end reaches it. Equal starts put the longer first so it covers the shorter.',
+          [A('Sort + furthest end', ['removeCoveredIntervals'], 'O(n log n)', 'O(1)')],
+          [('Why end descending on ties?', 'The longer one must come first to cover the shorter.'), ('Covered test?', 'end ≤ maxEnd.')],
+          ['[[Merge Intervals]]'], gotcha=CHK),
+        P('Count Days Without Meetings', 'CountDaysWithoutMeetings', 'LeetCode 3169', 'Medium', ['Merge running block'],
+          'Sort by start and keep the **furthest end**. A start beyond end + 1 opens a **free gap**; days after the last end are free too.', 'gap = start − end − 1 · end = max · + days − end',
+          'Days run 1..days; meetings are inclusive day ranges that may overlap. Count days with no meeting.',
+          'This is merging without storing the blocks: only the gaps between them matter.',
+          [A('Sort + furthest end', ['countDays'], 'O(m log m)', 'O(1)')],
+          [('Why start end at 0?', 'Days begin at 1, so day 1 is free if the first meeting starts later.'), ('Tail?', 'days − end.')],
+          ['[[Merge Intervals]]'], gotcha=CHK),
+        P('Check if Grid can be Cut into Sections', 'CheckIfGridCanBeCutIntoSections', 'LeetCode 3394', 'Medium', ['Merge running block', 'Projections'],
+          'Project rectangles onto one axis and merge the spans. **Three or more separate groups** means two cuts fit. Try x and y.', 'project · merge (touching is fine) · groups ≥ 3',
+          'On an n × n grid with non-overlapping rectangles, decide if two parallel cuts (both horizontal or both vertical) split it into three sections that each hold at least one rectangle, with no rectangle cut.',
+          'A cut line is allowed exactly at a gap between merged spans. Spans that only touch (end == start) can be separated, so the new group starts when s[0] ≥ end.',
+          [A('Merge projections', ['checkValidCuts', 'canCut'], 'O(m log m)', 'O(m)')],
+          [('Why ≥ and not >?', 'A cut can sit on a shared border.'), ('Why both axes?', 'The cuts may be horizontal or vertical.')],
+          ['[[Merge Intervals]]'], companies=['Amazon', 'Google'], gotcha=CHK),
+        P('Summary Ranges', 'SummaryRanges', 'LeetCode 228', 'Easy', ['Runs as intervals'],
+          'Remember the run start, **walk while the next number is +1**, then write "a" or "a->b".', 'start = nums[i] · while next == cur + 1 · write',
+          'nums is sorted and unique. Return the smallest list of ranges that covers all numbers exactly.',
+          'Each run of consecutive numbers is one interval.',
+          [A('Walk the runs', ['summaryRanges'], 'O(n)', 'O(1) extra')],
+          [('Can nums[i] + 1 overflow?', 'Only for Integer.MAX_VALUE, which is the last element, so the loop never compares it.'), ('Single value?', 'Write just "a".')],
+          ['[[Data Stream as Disjoint Intervals]]'], gotcha=CHK),
+        P('Data Stream as Disjoint Intervals', 'DataStreamAsDisjointIntervals', 'LeetCode 352', 'Hard', ['Runs as intervals', 'TreeMap'],
+          'TreeMap start → end. On add: **inside the left interval → nothing**; **touching left → extend it**; **touching right → absorb it**.', 'floorEntry · join left (end == v − 1) · join right (start == v + 1)',
+          'Design a class that takes non-negative integers one by one and returns the disjoint intervals covering all numbers seen so far.',
+          'LeetCode names the class SummaryRanges; here it is StreamRanges so it does not clash with the Summary Ranges note. Each add is O(log n).',
+          [A('TreeMap of intervals', ['StreamRanges'], 'O(log n) add, O(n) list', 'O(n)')],
+          [('What does floorEntry give?', 'The interval starting at or before the value.'), ('When does a value merge two intervals?', 'Left ends at v − 1 and right starts at v + 1.')],
+          ['[[Summary Ranges]]', '[[My Calendar I]]'], gotcha=CHK),
+        P('Meeting Scheduler', 'MeetingScheduler', 'LeetCode 1229', 'Medium', ['Two lists, advance earlier end'],
+          'Sort both calendars. **Overlap = [max starts, min ends]**; if it is long enough, answer. Otherwise advance the slot that ends first.', 'overlap ≥ duration → [lo, lo + d] · else advance the earlier end',
+          'Given two people\'s free slots and a duration, return the earliest common slot [start, start + duration], or an empty list.',
+          'It is Interval List Intersections with a length check, and the first match is the earliest.',
+          [A('Sort + two pointers', ['minAvailableDuration'], 'O(n log n + m log m)', 'O(1)')],
+          [('Why is the first match the earliest?', 'Overlaps are visited in time order.'), ('Heap version?', 'Push all slots with length ≥ d; adjacent overlap check.')],
+          ['[[Interval List Intersections]]'], companies=['Amazon', 'Uber'], gotcha=CHK),
+        P('Special Array II', 'SpecialArrayII', 'LeetCode 3152', 'Medium', ['Runs as intervals', 'Prefix sums'],
+          'Mark each **bad joint** (neighbours with the same parity). A query is special when it contains **no bad joint**.', 'bad[i] = bad[i − 1] + same parity · bad[r] == bad[l]',
+          'A subarray is special when every pair of adjacent elements has different parity. For each query [from, to], say whether nums[from..to] is special.',
+          'Alternating runs are intervals; a query is special exactly when it fits inside one run.',
+          [A('Prefix count of bad joints', ['isArraySpecial'], 'O(n + q)', 'O(n)'),
+           A('Run reach', ['isArraySpecialReach'], 'O(n + q)', 'O(n)', 'reach[i] is the last index of the alternating run that starts at i.')],
+          [('Why compare bad[r] with bad[l], not bad[l − 1]?', 'Joint l sits between l − 1 and l, outside the query.'), ('Run view?', 'Query fits when reach[from] ≥ to.')],
+          ['[[Count Alternating Subarrays]]'], gotcha=CHK),
+        P('Minimum Operations to Make Array Elements Zero', 'MinimumOperationsToMakeArrayElementsZero', 'LeetCode 3495', 'Hard', ['Value bands', 'Counting'],
+          'A number in **[4^(s−1), 4^s − 1] needs s divisions by 4**. Sum steps over the bands inside [l, r]; one operation does two steps → **⌈total / 2⌉**.', 'bands 1–3, 4–15, 16–63 … · steps × count · (sum + 1) / 2',
+          'For each query [l, r], the array is l..r. One operation picks two elements and replaces each with floor(x / 4). Return the sum over queries of the minimum operations to make all zero.',
+          'Pairing the two numbers with the most remaining steps always works, so only the total number of steps matters (ceil of half).',
+          [A('Power-of-four bands', ['minOperations', 'steps'], 'O(q log r)', 'O(1)')],
+          [('Why ceil(total / 2)?', 'Each operation removes one step from two numbers.'), ('How many bands?', 'About log₄(10⁹) ≈ 15.')],
+          ['[[Count Days Without Meetings]]'], gotcha=CHK),
+    ]
+}
